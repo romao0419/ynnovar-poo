@@ -1,0 +1,1 @@
+O plano do sistema HOTELARIA FACILITIES é auxiliar a equipe de limpeza da empresa ynnovar, onde tanto o supervisor quanto o cliente, terão visão sobre o que feito pelos colaboradores dentro das empresas. 
