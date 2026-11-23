@@ -1,0 +1,38 @@
+YNNOVAR - SISTEMA EM CLASSES (PHP 8+ e MySQL/MariaDB)
+
+ESTRUTURA (abra a pasta inteira no VS Code)
+  index.html                 telas (login, funcionário, supervisor, cliente)
+  api.php                    entrada da API; trata os erros e chama a classe Api
+  config.php                 bancos de dados, tabela/colunas da Ynnovar, chaves
+  autoload.php               carrega as classes de src/ automaticamente
+  integracao.php             ponte opcional com o site da Ynnovar
+  criar_supervisor.php       cria o primeiro supervisor (terminal)
+  schema.sql                 tabelas do sistema + dados de teste
+  uploads/                   fotos (bloqueada para acesso direto)
+  src/
+    Api.php                  roteador: ação -> serviço
+    Auth.php                 sessão e perfis (funcionario, supervisor, cliente)
+    Database.php             conexão do sistema e conexão (leitura) da Ynnovar
+    Http.php                 entrada/saída JSON
+    ApiException.php         erro com mensagem e código HTTP
+    YnnovarFuncionarios.php  LEITURA do cadastro da Ynnovar por CPF
+    UsuarioService.php       login, primeiro acesso, aprovação, equipe, acessos
+    EstruturaService.php     clientes e setores
+    TarefaService.php        tarefas, checklist, conclusão, retorno do cliente
+    FotoService.php          fotos antes/depois
+
+INSTALAÇÃO
+1. Copie a pasta para C:\xampp\htdocs\ynnovar. Ligue Apache e MySQL.
+2. phpMyAdmin > Importar > schema.sql.   3. Ajuste DB_USER/DB_PASS em config.php.
+4. php criar_supervisor.php "João Souza" joao SenhaForte123
+5. Abra http://localhost/ynnovar/   (teste: "Primeiro acesso" com o CPF 11144477735)
+
+LIGANDO AO BANCO DA YNNOVAR (config.php)
+- Peça à Ynnovar um usuário do banco SÓ DE LEITURA, com acesso apenas à tabela de funcionários.
+- Preencha YN_DSN, YN_USER e YN_PASS, e confira YN_TABELA e YN_COLUNAS (nome real da tabela e das colunas).
+- YN_VALOR_ATIVO é o valor que significa "ativo" (ex.: '1', 'A', 'ATIVO').
+- Com YN_DSN preenchido, a tabela local base_ynnovar deixa de ser usada. O CPF pode estar com ou sem pontos no banco da Ynnovar.
+- Se o banco da Ynnovar não puder ser acessado de fora do servidor deles, peça uma view ou use o integracao.php.
+
+ANTES DE USAR DE VERDADE: HTTPS, senhas fortes, trocar API_KEY_INTEGRACAO, apagar os dados de teste do schema.sql,
+liberar o .htaccess da pasta uploads no Apache e respeitar a LGPD (CPF e telefone são dados pessoais).
