@@ -1,9 +1,15 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#020c1b">
+<script>
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hotelaria Facilities · YNNOVAR</title>
+<link rel="icon" href="favicon.png">
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -162,6 +168,7 @@ function telaLogin() {
     <div class="min-h-screen flex items-center justify-center p-4">
       <div class="w-full max-w-[440px] rounded-2xl border border-[#192c4d] bg-[#07152b]/95 backdrop-blur px-7 sm:px-9 py-9 shadow-2xl">
         <div class="text-center leading-[0.96] mb-7">
+          <img src="logo-y.png" alt="Ynnovar" class="h-16 w-auto mx-auto mb-4">
           <div class="text-[38px] sm:text-[42px] font-black tracking-tight text-[#f97316]">HOTELARIA</div>
           <div class="text-[38px] sm:text-[42px] font-black tracking-tight text-white">FACILITIES</div>
           <div class="text-[10px] tracking-[0.28em] text-slate-400 uppercase mt-2.5">TERCEIRIZAÇÃO &amp; SERVIÇOS</div>
@@ -174,7 +181,7 @@ function telaLogin() {
             <label for="inp-user" class="block text-xs font-bold text-white mb-1.5">
               Usuário<span class="text-[#f97316]">*</span>
             </label>
-            <input id="inp-user" name="usuario" type="text" required autocomplete="username"
+            <input id="inp-user" name="usuario" type="text" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"
               placeholder="Digite seu usuário"
               class="w-full px-3.5 py-2.5 rounded-lg bg-[#112445] border border-[#f97316] text-sm text-white placeholder-slate-400 outline-none focus:ring-2 focus:ring-[#f97316]/50">
           </div>
@@ -220,9 +227,9 @@ function telaLogin() {
 
   $('#form-login').onsubmit = e => {
     e.preventDefault();
-    const u = $('#inp-user').value.trim().toLowerCase();
+    const u = $('#inp-user').value.trim();
     const s = $('#inp-pass').value;
-    const achado = DB.usuarios.find(x => x.usuario.toLowerCase() === u && x.senha === s);
+    const achado = DB.usuarios.find(x => x.usuario === u && x.senha === s);
     if (!achado) {
       erroLogin = 'Usuário ou senha inválidos.';
       telaLogin();
@@ -256,6 +263,7 @@ function render() {
   $('#app').innerHTML = `
     <header class="sticky top-0 z-30 bg-[#051022]/95 border-b border-[#182d52] px-4 py-3 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
+        <img src="logo-y.png" alt="Ynnovar" class="h-9 w-auto shrink-0">
         <div class="leading-none shrink-0">
           <div class="text-sm font-black text-[#f97316]">HOTELARIA</div>
           <div class="text-sm font-black text-white">FACILITIES</div>
@@ -426,9 +434,9 @@ function supAbaClientes() {
     const nome = fd.get('nome').trim();
     const endereco = fd.get('endereco').trim();
     const responsavel = fd.get('responsavel').trim();
-    const usuario = fd.get('usuario').trim().toLowerCase();
+    const usuario = fd.get('usuario').trim();
     const senha = fd.get('senha');
-    if (DB.usuarios.some(u => u.usuario.toLowerCase() === usuario)) {
+    if (DB.usuarios.some(u => u.usuario.toLowerCase() === usuario.toLowerCase())) {
       toast('Este usuário já existe.', 'err');
       return;
     }
@@ -548,8 +556,8 @@ function supAbaFuncionarios() {
   $('#form-cad-fn').onsubmit = e => {
     e.preventDefault();
     const fd = new FormData(e.target);
-    const usuario = fd.get('usuario').trim().toLowerCase();
-    if (DB.usuarios.some(u => u.usuario.toLowerCase() === usuario)) {
+    const usuario = fd.get('usuario').trim();
+    if (DB.usuarios.some(u => u.usuario.toLowerCase() === usuario.toLowerCase())) {
       toast('Este usuário já existe.', 'err');
       return;
     }
@@ -877,5 +885,6 @@ window.addEventListener('storage', e => {
 
 render();
 </script>
+<script src="tarefas.js"></script>
 </body>
 </html>

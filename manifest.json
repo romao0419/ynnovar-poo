@@ -1,0 +1,13 @@
+{
+  "name": "Hotelaria Facilities",
+  "short_name": "Facilities",
+  "description": "Terceirização & Serviços · YNNOVAR",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020c1b",
+  "theme_color": "#020c1b",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
