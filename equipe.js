@@ -268,6 +268,175 @@
   window.EQUIPE = { detalheSetor, tempoServicoMs, fmtDur, classificar, enriquecerCartoes };
 
   /* =======================================================================
+     EDITAR / REMOVER CADASTROS (somente supervisor)
+     ======================================================================= */
+  const ehSupervisor = () => !!sessao && sessao.perfil === 'supervisor';
+
+  const emAndamentoDe = u =>
+    DB.setores.filter(s => s.responsavelId === u.id && s.inicioMs != null && s.fimMs == null);
+
+  // setores ainda não iniciados que estavam com a pessoa voltam a ser distribuídos
+  function liberarSetoresDe(u) {
+    DB.setores
+      .filter(s => s.responsavelId === u.id && s.inicioMs == null && s.fimMs == null)
+      .forEach(s => aplicarRegra(s, s.categoriaId ? 'prof:' + s.categoriaId : 'auto'));
+  }
+
+  function salvarEdicao(userId, d) {
+    if (!ehSupervisor()) return { ok: false, msg: 'Somente supervisores podem editar cadastros.' };
+    const u = DB.usuarios.find(x => x.id === userId);
+    if (!u) return { ok: false, msg: 'Cadastro não encontrado.' };
+
+    const nome = String(d.nome || '').trim();
+    const usuario = String(d.usuario || '').trim();
+    const senha = String(d.senha || '');
+    if (!nome || !usuario) return { ok: false, msg: 'Preencha o nome e o usuário.' };
+    if (DB.usuarios.some(x => x.id !== u.id && x.usuario.toLowerCase() === usuario.toLowerCase())) {
+      return { ok: false, msg: 'Este usuário já existe.' };
+    }
+    if (senha && senha.length < 6) return { ok: false, msg: 'A nova senha precisa ter pelo menos 6 caracteres.' };
+
+    const ehFunc = u.perfil === 'funcionario';
+    let mudouLocalOuClasse = false;
+    let resumo = 'Cadastro de ' + nome + ' atualizado.';
+
+    if (ehFunc) {
+      const clienteNovo = Number(d.clienteId);
+      const classeNova = d.profissao;
+      if (!DB.clientes.some(c => c.id === clienteNovo)) return { ok: false, msg: 'Escolha um local (cliente) válido.' };
+      if (!classes().some(p => p.id === classeNova)) return { ok: false, msg: 'Escolha uma classificação válida.' };
+
+      mudouLocalOuClasse = clienteNovo !== u.clienteId || classeNova !== u.profissaoId;
+      if (mudouLocalOuClasse) {
+        const abertos = emAndamentoDe(u);
+        if (abertos.length) {
+          return { ok: false, msg: 'Há trabalho em andamento (' + abertos.map(s => s.nome).join(', ') +
+            '). Finalize antes de mudar o local ou a classificação.' };
+        }
+      }
+      if (clienteNovo !== u.clienteId) resumo = nome + ' agora trabalha em ' + nomeCliente(clienteNovo) + '.';
+      u.clienteId = clienteNovo;
+      u.profissaoId = classeNova;
+      u.cargo = nomeProf(classeNova);
+    }
+
+    u.nome = nome;
+    u.tel = String(d.tel || '').trim();
+    u.usuario = usuario;
+    if (senha) u.senha = senha;
+    if (mudouLocalOuClasse) liberarSetoresDe(u);
+    salvarDB();
+    return { ok: true, msg: resumo };
+  }
+
+  function removerFuncionario(userId) {
+    if (!ehSupervisor()) return { ok: false, msg: 'Somente supervisores podem remover cadastros.' };
+    const u = DB.usuarios.find(x => x.id === userId);
+    if (!u || u.perfil !== 'funcionario') return { ok: false, msg: 'Cadastro não encontrado.' };
+    const abertos = emAndamentoDe(u);
+    if (abertos.length) {
+      return { ok: false, msg: 'Há trabalho em andamento (' + abertos.map(s => s.nome).join(', ') + '). Finalize antes de remover.' };
+    }
+    DB.usuarios = DB.usuarios.filter(x => x.id !== u.id);
+    liberarSetoresDe(u);
+    salvarDB();
+    return { ok: true, msg: u.nome + ' removido. Os trabalhos já concluídos continuam no histórico.' };
+  }
+
+  Object.assign(window.EQUIPE, { salvarEdicao, removerFuncionario });
+
+  function abrirEdicao(userId) {
+    if (!ehSupervisor()) { toast('Somente supervisores podem editar cadastros.', 'err'); return; }
+    const u = DB.usuarios.find(x => x.id === userId);
+    if (!u) return;
+    const ehFunc = u.perfil === 'funcionario';
+    const antigo = document.getElementById('modal-edicao');
+    if (antigo) antigo.remove();
+
+    const campo = 'w-full px-3 py-2 rounded-xl bg-[#112445] border border-[#253f6e] text-sm text-white outline-none focus:border-[#f97316]';
+    const rotulo = 'block text-xs font-bold text-slate-300 mb-1';
+
+    document.body.insertAdjacentHTML('beforeend', `
+      <div id="modal-edicao" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
+        <form class="w-full max-w-[520px] max-h-[90vh] overflow-y-auto rounded-2xl border border-[#1c3258] bg-[#08162e] p-5 space-y-4 shadow-2xl">
+          <h3 class="text-base font-extrabold text-white">${ehFunc ? 'Editar colaborador' : 'Editar supervisor'}</h3>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label class="${rotulo}">Nome completo*</label>
+              <input name="nome" required value="${esc(u.nome)}" class="${campo}">
+            </div>
+            <div>
+              <label class="${rotulo}">Telefone / WhatsApp</label>
+              <input name="tel" value="${esc(u.tel || '')}" class="${campo}">
+            </div>
+            <div>
+              <label class="${rotulo}">Usuário de login*</label>
+              <input name="usuario" required value="${esc(u.usuario)}" autocapitalize="none" autocorrect="off" spellcheck="false" class="${campo}">
+            </div>
+            <div>
+              <label class="${rotulo}">Nova senha (em branco = manter)</label>
+              <input name="senha" type="password" minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres" class="${campo}">
+            </div>
+          </div>
+          ${ehFunc ? `
+          <div class="p-3.5 rounded-xl bg-[#0c1d3a] border border-[#1f3661] space-y-3">
+            <div class="text-xs font-extrabold uppercase text-white">Designação</div>
+            <div>
+              <label class="${rotulo}">Local (cliente) onde trabalha</label>
+              <select name="clienteId" class="${campo}">
+                ${DB.clientes.map(c => `<option value="${c.id}" ${c.id === u.clienteId ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="${rotulo}">Classificação</label>
+              <select name="profissao" class="${campo}">
+                ${classes().map(p => `<option value="${esc(p.id)}" ${p.id === u.profissaoId ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}
+              </select>
+            </div>
+            <p class="text-[11px] text-slate-400">Para designar este colaborador a outro cliente, escolha o novo local. Os setores dele que ainda não foram iniciados são redistribuídos para os outros colaboradores do cliente antigo. Trabalho em andamento precisa ser finalizado antes.</p>
+          </div>` : ''}
+          <div class="flex flex-wrap justify-end gap-2 pt-1">
+            <button type="button" data-fechar class="px-4 py-2.5 rounded-xl bg-[#14284d] hover:bg-[#1b3566] border border-[#294578] text-xs font-bold text-slate-200 cursor-pointer">Cancelar</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-extrabold cursor-pointer">Salvar alterações</button>
+          </div>
+        </form>
+      </div>`);
+
+    const modal = document.getElementById('modal-edicao');
+    const fechar = () => modal.remove();
+    modal.addEventListener('click', ev => { if (ev.target === modal) fechar(); });
+    modal.querySelector('[data-fechar]').onclick = fechar;
+    modal.querySelector('form').onsubmit = ev => {
+      ev.preventDefault();
+      const fd = new FormData(ev.target);
+      const r = salvarEdicao(u.id, {
+        nome: fd.get('nome'), tel: fd.get('tel'), usuario: fd.get('usuario'), senha: fd.get('senha'),
+        profissao: fd.get('profissao'), clienteId: fd.get('clienteId')
+      });
+      toast(r.msg, r.ok ? 'ok' : 'err');
+      if (r.ok) { fechar(); supAbaFuncionarios(); }
+    };
+  }
+
+  // um único "ouvinte" de cliques cuida de todos os botões Editar / Remover da tela
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('click', ev => {
+      const alvo = ev.target && ev.target.closest ? ev.target : null;
+      if (!alvo) return;
+      const editar = alvo.closest('[data-edit-user]');
+      if (editar) { abrirEdicao(editar.dataset.editUser); return; }
+      const apagar = alvo.closest('[data-del-user]');
+      if (apagar) {
+        const u = DB.usuarios.find(x => x.id === apagar.dataset.delUser);
+        if (!u || !confirm('Remover ' + u.nome + '? Os trabalhos já concluídos continuam no histórico.')) return;
+        const r = removerFuncionario(u.id);
+        toast(r.msg, r.ok ? 'ok' : 'err');
+        if (r.ok) supAbaFuncionarios();
+      }
+    });
+  }
+
+  /* =======================================================================
      SUPERVISOR · ABA FUNCIONÁRIOS
      ======================================================================= */
   const supAbaFuncionariosOriginal = supAbaFuncionarios;
@@ -278,23 +447,72 @@
       .map(p => `<option value="${esc(p.id)}" ${marcado === p.id ? 'selected' : ''}>${esc(p.nome)}</option>`)
       .join('');
 
-    // 1) campo "Classificação" no cadastro do funcionário
+    // 1) barra "Cargo / classificação": Supervisor ou Colaborador (e a classificação dele)
     const form = $('#form-cad-fn');
     const botao = form && form.querySelector('button[type="submit"]');
     if (form && botao) {
       botao.insertAdjacentHTML('beforebegin', `
-        <div>
-          <label class="block text-xs font-bold text-slate-300 mb-1">Classificação do funcionário*</label>
+        <div data-bloco="cargo">
+          <label class="block text-xs font-bold text-slate-300 mb-1">Cargo / classificação*</label>
           <select name="profissao" class="w-full px-3 py-2 rounded-xl bg-[#112445] border border-[#253f6e] text-sm text-white outline-none">
-            ${opcoes('servicos-gerais')}
+            <option value="supervisor">Supervisor Geral</option>
+            <optgroup label="Colaborador">
+              ${opcoes('servicos-gerais')}
+            </optgroup>
           </select>
-          <p class="text-[11px] text-slate-400 mt-1">Os setores desta classificação serão designados a ele automaticamente.</p>
+          <p class="text-[11px] text-slate-400 mt-1">Somente supervisores podem fazer este cadastro. O supervisor tem a visão geral do sistema e não fica vinculado a um cliente. O colaborador executa os setores da sua classificação.</p>
         </div>`);
+
+      // ao escolher Supervisor, o campo "Cliente vinculado" some
+      const titulo = form.querySelector('h2');
+      const campoCli = form.querySelector('[name="clienteId"]');
+      const blocoCli = campoCli && campoCli.parentElement;
+      const seletor = form.querySelector('[name="profissao"]');
+      const ajustar = () => {
+        const sup = !!(seletor && seletor.value === 'supervisor');
+        if (blocoCli && blocoCli.classList) blocoCli.classList.toggle('hidden', sup);
+        if (titulo) titulo.textContent = sup ? 'Cadastrar Supervisor Geral' : 'Cadastrar Colaborador';
+        botao.textContent = sup ? 'Salvar Supervisor' : 'Salvar Colaborador';
+      };
+      if (seletor) { seletor.onchange = ajustar; ajustar(); }
 
       const original = form.onsubmit;
       form.onsubmit = e => {
         e.preventDefault();
-        const profId = new FormData(form).get('profissao');
+
+        // trava: só supervisor cadastra funcionários e supervisores
+        if (!sessao || sessao.perfil !== 'supervisor') {
+          toast('Somente supervisores podem fazer cadastros.', 'err');
+          return;
+        }
+
+        const fd = new FormData(form);
+        const profId = fd.get('profissao');
+
+        if (profId === 'supervisor') {
+          const usuario = String(fd.get('usuario') || '').trim();
+          if (DB.usuarios.some(u => u.usuario.toLowerCase() === usuario.toLowerCase())) {
+            toast('Este usuário já existe.', 'err');
+            return;
+          }
+          DB.usuarios.push({
+            id: 'u-sup-' + Date.now(),
+            nome: String(fd.get('nome') || '').trim(),
+            tel: String(fd.get('tel') || '').trim(),
+            usuario,
+            senha: fd.get('senha'),
+            perfil: 'supervisor',
+            cargo: 'Supervisor Geral',
+            profissaoId: 'supervisor',
+            clienteId: null,
+            cpf: ''
+          });
+          salvarDB();
+          toast('Supervisor cadastrado!');
+          supAbaFuncionarios();
+          return;
+        }
+
         const antes = DB.usuarios.length;
         original(e);
         if (DB.usuarios.length > antes) {
@@ -305,6 +523,21 @@
           supAbaFuncionarios();
         }
       };
+    }
+
+    // 1b) botões Editar / Remover em cada colaborador da lista "Funcionários Cadastrados"
+    const listaFuncs = form && form.nextElementSibling;
+    const cartoesFuncs = listaFuncs && listaFuncs.children ? Array.from(listaFuncs.children).slice(1) : [];
+    const colaboradores = DB.usuarios.filter(u => u.perfil === 'funcionario');
+    if (cartoesFuncs.length === colaboradores.length) {
+      colaboradores.forEach((c, i) => {
+        if (!cartoesFuncs[i].insertAdjacentHTML) return;
+        cartoesFuncs[i].insertAdjacentHTML('beforeend', `
+          <div class="flex gap-2">
+            <button data-edit-user="${esc(c.id)}" class="px-3.5 py-2 rounded-xl bg-[#14284d] hover:bg-[#1b3566] border border-[#294578] text-xs font-bold text-slate-200 cursor-pointer">Editar</button>
+            <button data-del-user="${esc(c.id)}" class="px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 text-xs font-bold cursor-pointer">Remover</button>
+          </div>`);
+      });
     }
 
     // 2) painel: classificação de cada funcionário já cadastrado
@@ -397,64 +630,16 @@
                 <div class="text-sm font-bold text-white">${esc(s.nome)} ${s.id === sessao.id ? '<span class="text-xs text-orange-400">(você)</span>' : ''}</div>
                 <div class="text-xs text-slate-400">Usuário: <span class="text-slate-200">${esc(s.usuario)}</span> · Tel: ${esc(s.tel || '-')}</div>
               </div>
-              ${s.id !== sessao.id && sups.length > 1
-                ? `<button data-rem-sup="${esc(s.id)}" class="px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 text-xs font-bold cursor-pointer">Remover</button>`
-                : ''}
+              <div class="flex gap-2"><button data-edit-user="${esc(s.id)}" class="px-3 py-1.5 rounded-xl bg-[#14284d] hover:bg-[#1b3566] border border-[#294578] text-slate-200 text-xs font-bold cursor-pointer">Editar</button>${s.id !== sessao.id && sups.length > 1 ? `<button data-rem-sup="${esc(s.id)}" class="px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 text-xs font-bold cursor-pointer">Remover</button>` : ''}</div>
             </div>`).join('')}
         </div>
-
-        <form id="form-cad-sup" class="space-y-3 pt-4 border-t border-[#1c3258]">
-          <div class="text-xs font-extrabold uppercase text-white">Cadastrar novo Supervisor Geral</div>
-          <div class="grid sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-slate-300 mb-1">Nome completo*</label>
-              <input name="nome" required placeholder="Nome do supervisor" class="w-full px-3 py-2 rounded-xl bg-[#112445] border border-[#253f6e] text-sm text-white outline-none focus:border-[#f97316]">
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-300 mb-1">Telefone / WhatsApp</label>
-              <input name="tel" placeholder="(85) 99999-9999" class="w-full px-3 py-2 rounded-xl bg-[#112445] border border-[#253f6e] text-sm text-white outline-none focus:border-[#f97316]">
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-300 mb-1">Usuário de login*</label>
-              <input name="usuario" required autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Ex.: carla" class="w-full px-3 py-2 rounded-xl bg-[#112445] border border-[#253f6e] text-sm text-white outline-none focus:border-[#f97316]">
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-300 mb-1">Senha*</label>
-              <input name="senha" type="password" minlength="4" required placeholder="Mínimo 4 caracteres" class="w-full px-3 py-2 rounded-xl bg-[#112445] border border-[#253f6e] text-sm text-white outline-none focus:border-[#f97316]">
-            </div>
-          </div>
-          <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#f97316] hover:bg-[#ea580c] text-white text-xs font-extrabold cursor-pointer">Cadastrar Supervisor</button>
-        </form>
+        <p class="text-[11px] text-slate-400 pt-3 border-t border-[#1c3258]">Para cadastrar um novo supervisor, use o formulário acima e escolha <b>Supervisor Geral</b> em "Cargo / classificação".</p>
       </div>`);
-
-    $('#form-cad-sup').onsubmit = e => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const usuario = fd.get('usuario').trim();
-      if (DB.usuarios.some(u => u.usuario.toLowerCase() === usuario.toLowerCase())) {
-        toast('Este usuário já existe.', 'err');
-        return;
-      }
-      DB.usuarios.push({
-        id: 'u-sup-' + Date.now(),
-        usuario,
-        senha: fd.get('senha'),
-        perfil: 'supervisor',
-        nome: fd.get('nome').trim(),
-        cargo: 'Supervisor Geral',
-        profissaoId: 'supervisor',
-        clienteId: null,
-        cpf: '',
-        tel: fd.get('tel').trim()
-      });
-      salvarDB();
-      toast('Supervisor cadastrado!');
-      supAbaFuncionarios();
-    };
 
     document.querySelectorAll('[data-rem-sup]').forEach(btn => {
       btn.onclick = () => {
         const alvo = DB.usuarios.find(u => u.id === btn.dataset.remSup);
+        if (!sessao || sessao.perfil !== 'supervisor') return;
         if (!alvo || !confirm('Remover o supervisor ' + alvo.nome + '?')) return;
         if (DB.usuarios.filter(u => u.perfil === 'supervisor').length <= 1) return;
         DB.usuarios = DB.usuarios.filter(u => u.id !== alvo.id);
@@ -856,4 +1041,76 @@
     renderFuncionario();
     solicitarCamera(setorId);
   };
+  /* =======================================================================
+     PRIMEIRO ACESSO: quando não existe nenhum usuário, cria o primeiro supervisor
+     (assim a senha nunca fica escrita dentro do index.html)
+     ======================================================================= */
+  const telaLoginOriginal = telaLogin;
+  telaLogin = function () {
+    if (DB.usuarios.length > 0) { telaLoginOriginal(); return; }
+    limparTimer();
+    $('#app').innerHTML = `
+      <div class="min-h-screen flex items-center justify-center p-4">
+        <div class="w-full max-w-[440px] rounded-2xl border border-[#192c4d] bg-[#07152b]/95 backdrop-blur px-7 sm:px-9 py-9 shadow-2xl">
+          <div class="text-center mb-6">
+            <img src="logo-y.png" alt="Ynnovar" class="h-14 w-auto mx-auto mb-3">
+            <h1 class="text-lg font-extrabold text-white">Primeiro acesso</h1>
+            <p class="text-xs text-slate-400 mt-1">Crie o Supervisor Geral. Depois, é ele quem cadastra clientes, colaboradores e outros supervisores.</p>
+          </div>
+          <form id="form-primeiro" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-bold text-white mb-1.5">Nome completo<span class="text-[#f97316]">*</span></label>
+              <input name="nome" required autocomplete="name" class="w-full px-3.5 py-2.5 rounded-lg bg-[#112445] border border-[#1f355c] text-sm text-white outline-none focus:border-[#f97316]">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-white mb-1.5">Telefone / WhatsApp</label>
+              <input name="tel" autocomplete="tel" class="w-full px-3.5 py-2.5 rounded-lg bg-[#112445] border border-[#1f355c] text-sm text-white outline-none focus:border-[#f97316]">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-white mb-1.5">Usuário de login<span class="text-[#f97316]">*</span></label>
+              <input name="usuario" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" class="w-full px-3.5 py-2.5 rounded-lg bg-[#112445] border border-[#1f355c] text-sm text-white outline-none focus:border-[#f97316]">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-white mb-1.5">Senha (mínimo 6 caracteres)<span class="text-[#f97316]">*</span></label>
+              <input name="senha" type="password" required minlength="6" autocomplete="new-password" class="w-full px-3.5 py-2.5 rounded-lg bg-[#112445] border border-[#1f355c] text-sm text-white outline-none focus:border-[#f97316]">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-white mb-1.5">Repita a senha<span class="text-[#f97316]">*</span></label>
+              <input name="senha2" type="password" required minlength="6" autocomplete="new-password" class="w-full px-3.5 py-2.5 rounded-lg bg-[#112445] border border-[#1f355c] text-sm text-white outline-none focus:border-[#f97316]">
+            </div>
+            <button type="submit" class="w-full py-2.5 mt-1 rounded-lg bg-[#f97316] hover:bg-[#ea580c] text-white font-bold text-sm transition cursor-pointer">Criar Supervisor Geral</button>
+          </form>
+        </div>
+      </div>`;
+
+    $('#form-primeiro').onsubmit = e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const nome = String(fd.get('nome') || '').trim();
+      const usuario = String(fd.get('usuario') || '').trim();
+      const senha = String(fd.get('senha') || '');
+      if (!nome || !usuario) { toast('Preencha o nome e o usuário.', 'err'); return; }
+      if (senha.length < 6) { toast('A senha precisa ter pelo menos 6 caracteres.', 'err'); return; }
+      if (senha !== fd.get('senha2')) { toast('As senhas não são iguais.', 'err'); return; }
+      if (DB.usuarios.length > 0) { telaLogin(); return; }   // alguém já criou
+      DB.usuarios.push({
+        id: 'u-sup-' + Date.now(),
+        usuario,
+        senha,
+        perfil: 'supervisor',
+        nome,
+        cargo: 'Supervisor Geral',
+        profissaoId: 'supervisor',
+        clienteId: null,
+        cpf: '',
+        tel: String(fd.get('tel') || '').trim()
+      });
+      salvarDB();
+      toast('Supervisor criado! Entre com o usuário e a senha que você acabou de definir.');
+      telaLogin();
+    };
+  };
+
+  // o script principal já desenhou o login antes deste arquivo carregar: redesenha se for o primeiro acesso
+  if (DB.usuarios.length === 0 && !sessao) render();
 })();
