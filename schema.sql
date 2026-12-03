@@ -37,12 +37,12 @@ CREATE TABLE avaliacoes(
 
 -- Dados de demonstração (CPFs fictícios para teste)
 INSERT INTO base_ynnovar(cpf,nome,cidade,telefone,cargo) VALUES
- ('11144477735','Francisco de Souza','Juazeiro do Norte','88999990001','Auxiliar de Limpeza'),
- ('52998224725','Maria Silva','Crato','88999990002','Auxiliar de Limpeza'),
- ('39053344705','Bruna Alves','Barbalha','88999990003','Camareira');
+ ('11144477735','Funcionário Teste 1','Cidade Exemplo','88999990001','Auxiliar de Limpeza'),
+ ('52998224725','Funcionário Teste 2','Cidade Exemplo','88999990002','Auxiliar de Limpeza'),
+ ('39053344705','Funcionário Teste 3','Cidade Exemplo','88999990003','Camareira');
 INSERT INTO clientes(nome,unidade,responsavel) VALUES
- ('Edifício Horizonte','Torre A e Recepção','Mariana Costa'),('Clínica Vida','Unidade Centro','Paulo Mendes'),
- ('Condomínio Solar','Bloco Único e Lazer','Ana Ribeiro'),('Hotel Atlântico','Ala Beira-Mar','Roberto Farias');
+ ('Cliente Exemplo A','Torre A e Recepção','Responsável Teste 1'),('Cliente Exemplo B','Unidade Centro','Responsável Teste 2'),
+ ('Cliente Exemplo C','Bloco Único e Lazer','Responsável Teste 3'),('Cliente Exemplo D','Ala Beira-Mar','Responsável Teste 4');
 INSERT INTO setores(cliente_id,nome,instrucao) VALUES
  (1,'Recepção Torre A','Limpar o balcão, higienizar o piso, limpar vidros da entrada e esvaziar lixeiras.'),
  (1,'Banheiros Sociais','Lavar sanitários e pias, repor papel toalha e sabonete e higienizar o piso.'),
