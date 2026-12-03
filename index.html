@@ -65,14 +65,9 @@
 /* =========================================================================
    BANCO INTERNO DE CONTAS (ADICIONE OU APAGUE LINHAS AQUI QUANDO PRECISAR)
    ========================================================================= */
-const CONTAS_PADRAO = [
-  { id: 'u-sup', usuario: 'denys', senha: '123456', perfil: 'supervisor', nome: 'Denys', cargo: 'Supervisor Geral', clienteId: null, cpf: '00000000000', tel: '85999990000' },
-  { id: 'u-fn1', usuario: 'francisco', senha: '123456', perfil: 'funcionario', nome: 'Francisco de Souza', cargo: 'Auxiliar de Limpeza', clienteId: 1, cpf: '11144477735', tel: '88999991234' },
-  { id: 'u-fn2', usuario: 'mariana', senha: '123456', perfil: 'funcionario', nome: 'Mariana Lima', cargo: 'Auxiliar de Limpeza', clienteId: 1, cpf: '52998224725', tel: '88999990002' },
-  { id: 'u-cli1', usuario: 'aldeota', senha: '123456', perfil: 'cliente', nome: 'Cond. Aldeota Tower', cargo: 'Síndico / Cliente', clienteId: 1, cpf: '', tel: '' }
-];
+const CONTAS_PADRAO = [];
 
-const DB_KEY = 'hotelaria_facilities_ynnovar_v2';
+const DB_KEY = 'hotelaria_facilities_ynnovar_real1';
 const $ = s => document.querySelector(s);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad2 = n => String(Math.max(0, Math.floor(n))).padStart(2, '0');
@@ -84,32 +79,11 @@ const agoraHora = () => {
 function dadosIniciais() {
   return {
     usuarios: JSON.parse(JSON.stringify(CONTAS_PADRAO)),
-    clientes: [
-      { id: 1, nome: 'Cond. Aldeota Tower', endereco: 'Rua das Acácias, 450 - Aldeota', responsavel: 'Roberto Farias' }
-    ],
-    setores: [
-      {
-        id: 101,
-        clienteId: 1,
-        nome: 'Banheiro',
-        instrucao: 'Limpeza completa e reposição de itens.',
-        checklist: [
-          { id: 1, rotulo: 'Pia', feito: false },
-          { id: 2, rotulo: 'Dispensador de papel toalha', feito: false },
-          { id: 3, rotulo: 'Vaso sanitário', feito: false }
-        ],
-        inicioMs: null,
-        fimMs: null,
-        concluidoPor: null,
-        fotos: []
-      }
-    ],
-    mensagens: [
-      { id: 1, clienteId: 1, autor: 'Denys (Supervisor)', tipo: 'info', texto: 'Sistema ativo para acompanhamento de limpeza e reclamações.', hora: agoraHora() }
-    ]
+    clientes: [],
+    setores: [],
+    mensagens: []
   };
 }
-
 function carregarDB() {
   try {
     const raw = localStorage.getItem(DB_KEY);
