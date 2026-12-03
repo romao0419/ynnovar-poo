@@ -1,0 +1,24 @@
+{
+  "name": "ynnovar-poo",
+  "version": "1.0.0",
+  "description": "Sistema para auxiliar a equipe de limpeza da Ynnovar. O supervisor e o cliente acompanham o que é feito pelos colaboradores dentro das empresas: tarefas, checklist, fotos de antes/depois e avaliação.",
+  "main": "equipe.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/romao0419/ynnovar-poo.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/romao0419/ynnovar-poo/issues"
+  },
+  "homepage": "https://github.com/romao0419/ynnovar-poo#readme",
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}

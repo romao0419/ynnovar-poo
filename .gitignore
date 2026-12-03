@@ -4,3 +4,4 @@ uploads/*
 env.php
 *.bak*
 *.swp
+node_modules/
