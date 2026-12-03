@@ -1,0 +1,6 @@
+uploads/*
+!uploads/.gitkeep
+!uploads/.htaccess
+env.php
+*.bak*
+*.swp
