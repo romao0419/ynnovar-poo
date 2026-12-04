@@ -67,3 +67,4 @@ PHP 8+ e MySQL/MariaDB. Veja a estrutura completa de arquivos no `LEIA-ME.txt`.
 
 - O app é instalável (PWA), mas ainda não funciona offline: o `sw.js` não faz cache.
 - Para regerar o CSS depois de mudar o visual: `npm install` e `npm run build:css`.
+- Testes: `composer install` e `TEST_DB_USER=usuario TEST_DB_PASS=senha vendor/bin/phpunit` (usam o banco separado `hotelaria_test`).
