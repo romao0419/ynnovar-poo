@@ -6,3 +6,5 @@ env.php
 *.swp
 node_modules/
 node_modules/
+vendor/
+.phpunit.cache/
