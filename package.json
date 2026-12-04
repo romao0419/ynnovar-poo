@@ -4,7 +4,8 @@
   "description": "Sistema para auxiliar a equipe de limpeza da Ynnovar. O supervisor e o cliente acompanham o que é feito pelos colaboradores dentro das empresas: tarefas, checklist, fotos de antes/depois e avaliação.",
   "main": "equipe.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build:css": "tailwindcss -i ./input.css -o ./assets/tailwind.css --minify"
   },
   "repository": {
     "type": "git",

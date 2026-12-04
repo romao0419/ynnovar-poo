@@ -5,3 +5,4 @@ env.php
 *.bak*
 *.swp
 node_modules/
+node_modules/
