@@ -62,3 +62,8 @@ PHP 8+ e MySQL/MariaDB. Veja a estrutura completa de arquivos no `LEIA-ME.txt`.
 - Apague os dados de teste do `schema.sql`.
 - O `env.php` não é versionado: nunca o envie ao GitHub.
 - Respeite a LGPD: CPF e telefone são dados pessoais.
+
+## Observações
+
+- O app é instalável (PWA), mas ainda não funciona offline: o `sw.js` não faz cache.
+- Para regerar o CSS depois de mudar o visual: `npm install` e `npm run build:css`.
